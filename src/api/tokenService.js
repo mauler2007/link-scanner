@@ -6,7 +6,7 @@ let cachedExpiresAt = null; // timestamp
 
 export async function fetchToken() {
   //  кеш по часу життя 3600
-  // оновлдення токена за хвилину  до того як спливе expires_in  60_000
+  // оновлення токена за хвилину  до того як спливе expires_in  60_000
   const now = Date.now();
   if (cachedToken && cachedExpiresAt && now < cachedExpiresAt - 60000) {
     return cachedToken;
