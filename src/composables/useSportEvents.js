@@ -17,9 +17,9 @@ export function useSportEvents() {
     parsedInfo.value = null; // очищаємо
 
     try {
-      const parsed = parseEventUrl(rawLink);
+      const parsed = parseEventUrl(rawLink); // утиліта яка парсить лінку  від користувача
 
-      parsedInfo.value = parsed; // ← ЗБЕРІГАЄМО парсер
+      parsedInfo.value = parsed; // ← ЗБЕРІГАЄМО парсер, при потребі можна  вивести на фронт.
 
       const data = await getSportEvents({
         sportId: parsed.sportId || 1,
