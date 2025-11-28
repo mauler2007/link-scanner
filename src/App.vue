@@ -1,61 +1,73 @@
 <script setup>
+import { onMounted, ref } from "vue";
+
+import { useAuth } from "@/composables/useAuth";
+
 import Header from "@/components/Header.vue";
 import OutputDesk from "@/components/OutputDesk.vue";
 import EventInput from "@/components/EventInput.vue";
-import EventSummary from "@/components/EventSummary.vue";
+import LoginForm from "@/components/LoginForm.vue";
 
 import { useSportEvents } from "@/composables/useSportEvents";
-// import { getSportEvents } from "@/api/sportEventsService";
-
-// import apiEventsArray from "@/events/events.json"; // замінить даними із бекенда // або тестово
 
 // забираємо реактивний стейт і метод із composable
 const {
-    link,
+    inputLink, // те, що у полі вводу прямо зараз
+    lastSubmittedLink, // те, що юзер реально УЖЕ "засабмітив"     
     loading,
     error,
     events,
-    parsedInfo,   // якщо ти це повертаєш у useSportEvents
+    parsedInfo,   //  повернув щоб дебажити роботу парсера у useSportEvents, а також з цим можна буде працювати для заведення матчів в майбутньому
     loadByLink,
 } = useSportEvents();
 
-// просто прокидаємо у EventInput
+// прокидаємо у EventInput
 function handleUserLinkSubmit(userLink) {
+
     loadByLink(userLink); // всередині: парсинг URL + getSportEvents()
+    inputLink.value = ""; // чистимо поле після успішного сабміта
 }
+// https://betandyou.com/en/line/football/127733-spain-la-liga/287127194-athletic-bilbao-real-madrid
+// забираємо реактивний стейт і методи із composable
+const {
+    user,
+    authLoading,
+    authError,
+    checkAuth,
+    login,
+    logout,
+} = useAuth();
 
+onMounted(() => {
+    checkAuth();
+});
 
-// async function handleUserLinkSubmit(link) {
-//   string.value = link;
-//   loading.value = true;
-//   error.value = "";
-
-//   try {
-//     // TODO: тут розпарсити link у sportId / gameId / timeEvent
-//     const data = await getSportEvents({
-//       sportId: 110163,
-//       timeEvent: "prematch",
-//       countEvent: 10,
-//     });
-
-//     events.value = data;
-//   } catch (e) {
-//     console.error(e);
-//     error.value = e.message || "API error";
-//   } finally {
-//     loading.value = false;
-//   }
-// }
+const fullYear = new Date().getFullYear();
 
 </script>
 
 <template>
     <Header></Header>
-    <main bg-slate-900 min-h-screen text-slate-100>
+    <main class="bg-slate-900 min-h-screen text-slate-100">
         <div class="container mx-auto px-4 py-8">
-            <section class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 shadow-lg">
+
+            <!-- 1. Стан завантаження auth -->
+            <div v-if="authLoading" class="py-10 text-center">
+                Checking access...
+            </div>
+
+            <!-- 2. Якщо не залогінений — показуємо login форму -->
+            <div v-else-if="!user" class="max-w-sm mx-auto p-6  rounded-lg">
+                <LoginForm :error="authError" @submit="login" />
+            </div>
+
+            <!-- 3. Якщо залогінений — показуємо адмінку -->
+            <section v-else class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 shadow-lg">
                 <div class="flex items-center justify-between mb-4">
-                    <h1 class="text-2xl font-semibold">Link Scanner</h1>
+                    <div class="flex items-center justify-between mb-4">
+                        <h1 class="text-2xl font-semibold">Link Scanner</h1>
+                    </div>
+
                     <!-- статус системи -->
                     <span class="text-xs px-3 py-1 rounded-full" :class="loading
                         ? 'bg-amber-500/20 text-amber-300'
@@ -70,18 +82,20 @@ function handleUserLinkSubmit(userLink) {
 
                 <p class="text-sm text-slate-400 mb-4">
                     Enter your link
-                    <span class="font-mono text-xs text-slate-300">
+                    <span class="font-mono text-xs text-slate-300 break-words whitespace-normal">
                         https://betandyou.com/en/line/football/.../286988056-chelsea-arsenal
                     </span>
                     and press Enter. The system will check whether the event exists in the API.
                 </p>
 
                 <!-- зв'язок інпута з link через v-model, Enter -> handleUserLinkSubmit -->
-                <EventInput v-model="link" @submit="handleUserLinkSubmit" />
+                <EventInput v-model="inputLink" @submit="handleUserLinkSubmit" />
 
                 <p class="mt-3 text-xs text-slate-400">
                     Current link:
-                    <span class="font-mono text-slate-200 break-all">{{ link }}</span>
+                    <span class="font-mono text-slate-200 break-all">
+                        {{ lastSubmittedLink }}
+                    </span>
                 </p>
 
                 <!-- Вивід помилки -->
@@ -89,30 +103,25 @@ function handleUserLinkSubmit(userLink) {
                     {{ error }}
                 </p>
 
-                <!-- Коротке резюме події -->
-                <div v-if="events && events.items?.length" class="mt-6">
-                    <EventSummary :event="events.items[0]" />
-                </div>
-
                 <!-- Якщо вже є реальні дані з API — показуємо їх -->
                 <div v-if="events" class="mt-6">
                     <OutputDesk :items="events" />
                 </div>
-
+                <!-- https://betandyou.com/en/line/football/127733-spain-la-liga/287127187-barcelona-atletico-madrid -->
 
                 <!-- Опціонально: подивитися, що саме розпарсив парсер -->
                 <!-- <pre v-if="parsedInfo" class="text-xs bg-gray-900 text-white p-2 mt-2">
                     {{ JSON.stringify(parsedInfo, null, 2) }}
                 </pre> -->
 
-                <!-- Тестуово — мок (імпортувати із eventa/event.json )-->
-                <!-- <OutputDesk v-else :items="apiEventsArray" /> -->
             </section>
         </div>
     </main>
     <footer>
         <div class="container">
-            footer<br>
+            <p>
+                Copyright © 2010 — {{ fullYear }} «BETANDYOU»
+            </p>
         </div>
     </footer>
 </template>

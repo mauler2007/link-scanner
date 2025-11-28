@@ -3,18 +3,20 @@ import { parseEventUrl } from "@/utils/parseEventUrl";
 import { getSportEvents } from "@/api/sportEventsService";
 
 export function useSportEvents() {
-  const link = ref("");
+  const inputLink = ref(""); // те, що у полі вводу прямо зараз
+  const lastSubmittedLink = ref(""); // те, що юзер реально УЖЕ "засабмітив"
   const loading = ref(false);
   const error = ref("");
   const events = ref(null);
   const parsedInfo = ref(null); // тільки для вивода результата парсинга  введеного радка
 
   async function loadByLink(rawLink) {
-    link.value = rawLink;
+    inputLink.value = rawLink;
     loading.value = true;
     error.value = "";
     events.value = null;
     parsedInfo.value = null; // очищаємо
+    lastSubmittedLink.value = rawLink; // запам’ятали, що юзер ввів
 
     try {
       const parsed = parseEventUrl(rawLink); // утиліта яка парсить лінку  від користувача
@@ -36,5 +38,5 @@ export function useSportEvents() {
     }
   }
 
-  return { link, loading, error, events, parsedInfo, loadByLink };
+  return { inputLink, loading, error, events, parsedInfo, lastSubmittedLink, loadByLink };
 }

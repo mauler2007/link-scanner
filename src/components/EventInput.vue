@@ -9,6 +9,9 @@ const props = defineProps({
     default: "",
   },
 });
+
+// const lastSubmittedLink = ref('');
+
 const emit = defineEmits(["update:modelValue" , "submit"]);
 
 const value = computed({
@@ -26,7 +29,9 @@ function onInput(event) {
 
 function onEnter() {
   if (!value.value) return;
-  emit("submit", value.value); // тригеримо API-логіку
+
+  emit("submit", value.value); // тригеримо API-логіку,  емітимо подію на верх
+  value.value = "";  
 }
 
 </script>
@@ -41,5 +46,16 @@ function onEnter() {
       @input="onInput"
       @keyup.enter="onEnter"
     />
+        <button
+        type="button"
+        class="px-4 py-2 rounded-md border border-blue-600 text-sm font-medium
+               bg-blue-600 text-white 
+               disabled:opacity-50 disabled:cursor-not-allowed
+               hover:bg-blue-700 transition-colors"
+        @click="onEnter"
+        :disabled="!value"
+      >
+        Submit
+      </button>
   </div>
 </template>
